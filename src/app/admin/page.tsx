@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase";
-import AdminDashboardClient, { Appointment } from "@/components/admin/AdminDashboardClient";
+import AdminDashboardClient, { Appointment, Review } from "@/components/admin/AdminDashboardClient";
+import { getPendingReviews } from "@/app/actions/reviews";
 
 export const dynamic = "force-dynamic";
 
@@ -30,5 +31,7 @@ export default async function AdminPage() {
     status: app.status as Appointment["status"],
   }));
 
-  return <AdminDashboardClient initialAppointments={mappedAppointments} />;
+  const pendingReviews = await getPendingReviews();
+
+  return <AdminDashboardClient initialAppointments={mappedAppointments} pendingReviews={pendingReviews as Review[]} />;
 }
