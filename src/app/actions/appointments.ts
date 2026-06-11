@@ -21,7 +21,9 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
 }
 
 export async function getBookedSlots(date: string) {
-  const { data, error } = await supabasePublic
+  // Usar supabaseAdmin porque RLS bloquea SELECT a usuarios anónimos. 
+  // Esto es seguro porque solo devolvemos las horas ocupadas como un array de strings (sin datos personales).
+  const { data, error } = await supabaseAdmin
     .from("appointments")
     .select("appointment_time, duration_minutes")
     .eq("appointment_date", date);
