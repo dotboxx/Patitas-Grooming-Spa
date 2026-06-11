@@ -41,8 +41,14 @@ export default function AdminDashboardClient({ initialAppointments }: { initialA
   };
 
   const generateWhatsAppMessage = (app: Appointment) => {
-    const text = `Hola ${app.clientName}, te escribimos de Patitas Spa 🐾 para confirmar tu cita de ${app.service} para tu mascota ${app.petName} el día ${app.date} a las ${app.time}. ¿Nos confirmas tu asistencia?`;
-    return `https://wa.me/${app.phone}?text=${encodeURIComponent(text)}`;
+    // Asegurarnos de limpiar el número y forzar el código de país (593) incluso si son datos viejos
+    let cleanPhone = app.phone.replace(/\D/g, "");
+    if (cleanPhone.startsWith("09") && cleanPhone.length === 10) {
+      cleanPhone = "593" + cleanPhone.slice(1);
+    }
+    const text = `Hola ${app.clientName}, te escribimos de Patitas Spa 🐾 para confirmar tu cita de ${app.service} para tu mascota ${app.petName} el día ${app.date} a las ${app.time.slice(0, 5)}. ¿Nos confirmas tu asistencia?`;
+    // Usamos api.whatsapp.com que es mucho más confiable para redirecciones en escritorio y web
+    return `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(text)}`;
   };
 
   const nextAppointment = [...appointments]
