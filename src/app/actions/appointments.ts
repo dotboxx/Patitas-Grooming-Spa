@@ -20,6 +20,38 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   revalidatePath("/admin");
 }
 
+export async function getBookedSlots(date: string) {
+  const { data, error } = await supabasePublic
+    .from("appointments")
+    .select("appointment_time, duration_minutes")
+    .eq("appointment_date", date);
+
+  if (error || !data) return [];
+
+  const occupiedSlots: string[] = [];
+
+  data.forEach((app) => {
+    // app.appointment_time viene como "10:00:00", lo cortamos a "10:00"
+    const startTime = app.appointment_time.slice(0, 5);
+    occupiedSlots.push(startTime);
+
+    if (app.duration_minutes === 60) {
+      // Si dura 60 mins, calcular el siguiente slot (ej. 10:00 -> 10:30)
+      const [hours, minutes] = startTime.split(":").map(Number);
+      let nextHours = hours;
+      let nextMinutes = minutes + 30;
+      if (nextMinutes >= 60) {
+        nextHours += 1;
+        nextMinutes -= 60;
+      }
+      const nextTimeStr = `${nextHours.toString().padStart(2, "0")}:${nextMinutes.toString().padStart(2, "0")}`;
+      occupiedSlots.push(nextTimeStr);
+    }
+  });
+
+  return occupiedSlots;
+}
+
 export async function createAppointment(formData: FormData) {
   const client_name = formData.get("client_name") as string;
   const pet_name = formData.get("pet_name") as string;
@@ -27,6 +59,9 @@ export async function createAppointment(formData: FormData) {
   const service = formData.get("service") as string;
   const appointment_date = formData.get("appointment_date") as string;
   const appointment_time = formData.get("appointment_time") as string;
+  const pet_size = formData.get("pet_size") as string || "Pequeño";
+
+  const duration_minutes = pet_size === "Grande" ? 60 : 30;
 
   // Formatear el número de Ecuador (09... -> 5939...)
   phone = phone.replace(/\D/g, ""); // Eliminar espacios o caracteres raros
@@ -45,6 +80,8 @@ export async function createAppointment(formData: FormData) {
         service,
         appointment_date,
         appointment_time,
+        pet_size,
+        duration_minutes,
         status: "Pendiente"
       }
     ]);
@@ -54,7 +91,5 @@ export async function createAppointment(formData: FormData) {
     return { error: "Hubo un problema al agendar la cita. Inténtalo de nuevo." };
   }
 
-  // Si quisiéramos mostrar el bloque ocupado de inmediato en el calendario público:
-  // (Aunque en la vida real, lo mejor es consultar las horas ocupadas desde una API route)
   return { success: true };
 }

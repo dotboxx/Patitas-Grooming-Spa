@@ -2,12 +2,12 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Calendar as CalendarIcon, Clock, Phone, Loader2, CheckCircle2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import { createAppointment } from "@/app/actions/appointments";
+import { createAppointment, getBookedSlots } from "@/app/actions/appointments";
 
 const CLOSING_TIME = "18:00";
 const MAX_SELECTABLE_TIME = "17:30";
@@ -26,12 +26,33 @@ const generateTimeSlots = () => {
 export default function BookingModal({ onClose }: { onClose: () => void }) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [petSize, setPetSize] = useState<"Pequeño" | "Mediano" | "Grande">("Pequeño");
   const [step, setStep] = useState(1);
   const [isPending, startTransition] = useTransition();
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [bookedSlots, setBookedSlots] = useState<string[]>([]);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+
   const timeSlots = generateTimeSlots();
+
+  useEffect(() => {
+    if (!selectedDate) return;
+    const fetchSlots = async () => {
+      setIsLoadingSlots(true);
+      setSelectedTime(null); // Resetear tiempo al cambiar de día
+      try {
+        const slots = await getBookedSlots(format(selectedDate, "yyyy-MM-dd"));
+        setBookedSlots(slots);
+      } catch (e) {
+        console.error("Error fetching slots", e);
+      } finally {
+        setIsLoadingSlots(false);
+      }
+    };
+    fetchSlots();
+  }, [selectedDate]);
 
   const handleBookingSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,6 +61,7 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
     const formData = new FormData(e.currentTarget);
     formData.append("appointment_date", format(selectedDate, "yyyy-MM-dd"));
     formData.append("appointment_time", selectedTime);
+    formData.append("pet_size", petSize); // Añadido para el backend
 
     startTransition(async () => {
       setErrorMsg(null);
@@ -67,7 +89,7 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.9, opacity: 0, y: 20 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]"
       >
         <div className="bg-primary p-6 text-white text-center relative">
           <button onClick={onClose} className="absolute top-4 right-4 bg-white/20 p-2 rounded-full hover:bg-white/40 transition-colors">
@@ -75,7 +97,7 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
           </button>
           <CalendarIcon size={40} className="mx-auto mb-4 opacity-90" />
           <h2 className="text-2xl font-bold">Agendamiento Inteligente</h2>
-          <p className="text-white/80 text-sm">Reserva tu bloque de 30 minutos</p>
+          <p className="text-white/80 text-sm">Validación en tiempo real para tu mascota</p>
         </div>
 
         <div className="p-6 overflow-y-auto flex-1 hide-scrollbar relative">
@@ -103,13 +125,15 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
               </motion.div>
             ) : step === 1 ? (
               <motion.div key="step1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col md:flex-row gap-8">
-                <div className="flex-1">
+                <div className="flex-1 md:border-r md:border-gray-100 md:pr-8">
                   <h3 className="font-bold text-foreground mb-3 border-b pb-2">1. Selecciona el Día</h3>
                   <div className="flex justify-center bg-surface p-4 rounded-2xl border border-gray-100">
                     <DayPicker
                       mode="single"
                       selected={selectedDate}
-                      onSelect={setSelectedDate}
+                      onSelect={(date) => {
+                        if (date) setSelectedDate(date);
+                      }}
                       locale={es}
                       disabled={{ before: new Date() }}
                       modifiersClassNames={{
@@ -121,18 +145,56 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
                 </div>
 
                 <div className="flex-1">
-                  <h3 className="font-bold text-foreground mb-3 border-b pb-2 flex items-center gap-2"><Clock size={16}/> 2. Selecciona la Hora</h3>
-                  {selectedDate ? (
+                  <h3 className="font-bold text-foreground mb-3 border-b pb-2">2. Tamaño de Mascota</h3>
+                  <div className="flex gap-2 mb-6">
+                    {(["Pequeño", "Mediano", "Grande"] as const).map(size => (
+                      <button 
+                        key={size} 
+                        type="button"
+                        onClick={() => {
+                          setPetSize(size);
+                          setSelectedTime(null); // Resetear hora porque cambia la duración
+                        }}
+                        className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all border-2
+                          ${petSize === size ? 'bg-primary border-primary text-white shadow-md shadow-primary/30' : 'bg-gray-50 border-gray-200 text-gray-500 hover:border-primary'}`}
+                      >
+                        {size}<br/>
+                        <span className="text-[10px] font-normal opacity-80">{size === "Grande" ? "60 min" : "30 min"}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <h3 className="font-bold text-foreground mb-3 border-b pb-2 flex items-center gap-2"><Clock size={16}/> 3. Selecciona la Hora</h3>
+                  {isLoadingSlots ? (
+                    <div className="h-48 flex flex-col items-center justify-center text-gray-400">
+                      <Loader2 className="animate-spin mb-3 text-primary" size={32} />
+                      <p className="font-medium text-sm">Verificando disponibilidad...</p>
+                    </div>
+                  ) : selectedDate ? (
                     <div className="grid grid-cols-3 gap-3">
-                      {timeSlots.map(slot => {
+                      {timeSlots.map((slot, index) => {
+                        const isDirectlyBooked = bookedSlots.includes(slot);
+                        let isBooked = isDirectlyBooked;
+                        
+                        // Si es grande, verificar el siguiente bloque también
+                        if (!isBooked && petSize === "Grande") {
+                          const nextSlot = timeSlots[index + 1];
+                          // Si no hay siguiente slot (17:30) o el siguiente está ocupado, no podemos agendar 60 min.
+                          if (!nextSlot || bookedSlots.includes(nextSlot)) {
+                            isBooked = true;
+                          }
+                        }
+
                         const isSelected = selectedTime === slot;
                         return (
                           <button 
                             key={slot}
                             type="button"
+                            disabled={isBooked}
                             onClick={() => setSelectedTime(slot)}
                             className={`py-2 rounded-xl text-sm font-bold transition-all border-2
-                              ${isSelected ? 'bg-primary border-primary text-white shadow-md shadow-primary/30' : 
+                              ${isBooked ? 'bg-gray-100 text-gray-400 border-gray-100 cursor-not-allowed opacity-50' : 
+                                isSelected ? 'bg-primary border-primary text-white shadow-md shadow-primary/30' : 
                                 'border-gray-200 text-foreground hover:border-primary'}
                             `}
                           >
@@ -143,7 +205,7 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
                     </div>
                   ) : (
                     <div className="h-full flex items-center justify-center text-gray-400 text-center p-6 border-2 border-dashed border-gray-200 rounded-2xl">
-                      Selecciona un día en el calendario para ver los horarios disponibles.
+                      Selecciona un día en el calendario.
                     </div>
                   )}
                 </div>
@@ -153,6 +215,9 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
                 <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 mb-6 text-center">
                   <p className="text-primary font-bold">Resumen de la cita:</p>
                   <p className="text-foreground font-medium">{selectedDate ? format(selectedDate, "PPP", { locale: es }) : ""} a las <span className="font-extrabold">{selectedTime}</span></p>
+                  <div className="inline-block bg-primary text-white text-xs font-bold px-3 py-1 rounded-full mt-2">
+                    {petSize} ({petSize === "Grande" ? "60 mins" : "30 mins"})
+                  </div>
                 </div>
                 
                 {errorMsg && (

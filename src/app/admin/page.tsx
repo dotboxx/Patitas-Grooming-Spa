@@ -25,6 +25,8 @@ export default async function AdminPage() {
     service: app.service,
     date: app.appointment_date,
     time: app.appointment_time,
+    petSize: app.pet_size || "Pequeño",
+    durationMinutes: app.duration_minutes || 30,
     status: app.status as Appointment["status"],
   }));
 

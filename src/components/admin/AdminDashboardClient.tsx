@@ -16,6 +16,8 @@ export interface Appointment {
   service: string;
   date: string;
   time: string;
+  petSize: string;
+  durationMinutes: number;
   status: AppointmentStatus;
 }
 
@@ -167,8 +169,13 @@ export default function AdminDashboardClient({ initialAppointments }: { initialA
                     </td>
                     <td className="px-8 py-5">
                       <div className="font-bold text-foreground text-base mb-1">{app.clientName}</div>
-                      <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-700">
-                        🐾 {app.petName}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-700">
+                          🐾 {app.petName}
+                        </span>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${app.petSize === 'Grande' ? 'bg-orange-50 border-orange-200 text-orange-700' : 'bg-blue-50 border-blue-200 text-blue-700'}`}>
+                          {app.petSize} ({app.durationMinutes}m)
+                        </span>
                       </div>
                     </td>
                     <td className="px-8 py-5">
