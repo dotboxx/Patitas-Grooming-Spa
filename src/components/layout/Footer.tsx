@@ -5,7 +5,10 @@ export default function Footer() {
     <footer className="bg-[#1A1A24] text-white pt-16 pb-8 px-6 md:px-12 mt-auto">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 mb-12">
         <div className="space-y-4">
-          <h3 className="text-2xl font-bold text-primary">Patitas Grooming Spa</h3>
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="Patitas Grooming Spa Logo" className="w-10 h-10 object-contain bg-white rounded-xl" />
+            <h3 className="text-2xl font-bold text-primary">Patitas Grooming Spa</h3>
+          </div>
           <p className="text-gray-400">Mascotas Felices, Humanos Felices. El mejor cuidado estético para tu mejor amigo.</p>
           <div className="flex gap-4 pt-4">
             <a href="https://www.instagram.com/patitasgroomingspa/" target="_blank" rel="noreferrer" className="bg-white/10 p-3 rounded-full hover:bg-primary transition-colors">

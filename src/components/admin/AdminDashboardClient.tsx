@@ -90,11 +90,9 @@ export default function AdminDashboardClient({
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm py-4 px-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3 group">
-            <div className="bg-primary text-white p-2 rounded-xl shadow-md">
-              <Scissors size={24} />
-            </div>
+            <img src="/logo.png" alt="Logo" className="w-12 h-12 object-contain bg-white rounded-xl shadow-sm" />
             <div className="flex flex-col">
-              <span className="font-extrabold text-xl text-foreground leading-tight">Patitas Spa</span>
+              <span className="font-extrabold text-xl text-foreground leading-tight">Patitas Grooming Spa</span>
               <span className="text-xs text-primary font-bold uppercase tracking-wider">Admin Portal</span>
             </div>
           </div>

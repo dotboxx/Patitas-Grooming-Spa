@@ -19,12 +19,10 @@ export default function Header() {
   return (
     <header className="fixed top-0 w-full z-50 glass transition-all duration-300 py-4 px-6 md:px-12">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 group z-50">
-          <div className="bg-primary text-white p-2 rounded-xl group-hover:rotate-12 transition-transform">
-            <Scissors size={24} />
-          </div>
-          <span className="font-bold text-xl text-foreground tracking-tight">
-            Patitas <span className="text-primary">Spa</span>
+        <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 group z-50">
+          <img src="/logo.png" alt="Logo" className="w-10 h-10 object-contain group-hover:scale-110 transition-transform" />
+          <span className="font-bold text-xl text-foreground tracking-tight hidden sm:block">
+            Patitas <span className="text-primary">Grooming Spa</span>
           </span>
         </Link>
         
