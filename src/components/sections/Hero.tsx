@@ -33,17 +33,19 @@ export default function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2, type: "spring" }}
         >
-          <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-6 drop-shadow-lg tracking-tight">
-            Mascotas Felices,<br />
-            <span className="text-accent">Humanos Felices.</span>
+          <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-4 drop-shadow-lg tracking-tight">
+            Patitas <span className="text-accent">Grooming Spa</span>
           </h1>
+          <h2 className="text-2xl md:text-4xl font-bold text-gray-100 mb-6 drop-shadow-md">
+            Mascotas Felices, Humanos Felices.
+          </h2>
         </motion.div>
         
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.5 }}
-          className="text-lg md:text-2xl text-gray-200 mb-10 max-w-2xl mx-auto drop-shadow-md font-medium"
+          className="text-lg md:text-xl text-gray-200 mb-10 max-w-2xl mx-auto drop-shadow-md font-medium"
         >
           Experiencia premium de grooming y spa. Cuidamos a tu mejor amigo con los mejores productos y todo nuestro amor.
         </motion.p>
