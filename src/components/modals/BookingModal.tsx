@@ -73,10 +73,6 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
                       selected: "bg-primary text-white hover:bg-primary-hover font-bold",
                       today: "font-bold text-primary",
                     }}
-                    styles={{
-                      caption: { color: "var(--color-foreground)", fontWeight: "bold" },
-                      head_cell: { color: "var(--color-muted)", fontWeight: "bold" },
-                    }}
                   />
                 </div>
               </div>
