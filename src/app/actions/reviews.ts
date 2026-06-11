@@ -74,3 +74,18 @@ export async function getPendingReviews() {
 
   return data;
 }
+
+export async function deleteReview(id: string) {
+  const { error } = await supabaseAdmin
+    .from("reviews")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Error deleting review:", error);
+    throw new Error("No se pudo eliminar la reseña");
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+}

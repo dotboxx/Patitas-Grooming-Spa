@@ -95,3 +95,17 @@ export async function createAppointment(formData: FormData) {
 
   return { success: true };
 }
+
+export async function deleteAppointment(id: string) {
+  const { error } = await supabaseAdmin
+    .from("appointments")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Error deleting appointment:", error);
+    throw new Error("No se pudo eliminar la cita");
+  }
+
+  revalidatePath("/admin");
+}
