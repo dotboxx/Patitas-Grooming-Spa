@@ -1,15 +1,14 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { X, Calendar as CalendarIcon, Clock } from "lucide-react";
-import { useState } from "react";
-import { format, isSameDay } from "date-fns";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Calendar as CalendarIcon, Clock, Phone, Loader2, CheckCircle2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
+import { createAppointment } from "@/app/actions/appointments";
 
-// Mock Supabase Data
-const mockBookedSlots = ["10:00", "11:30", "14:00", "16:30"];
 const CLOSING_TIME = "18:00";
 const MAX_SELECTABLE_TIME = "17:30";
 
@@ -28,8 +27,30 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const [isPending, startTransition] = useTransition();
+  const [success, setSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const timeSlots = generateTimeSlots();
+
+  const handleBookingSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedDate || !selectedTime) return;
+
+    const formData = new FormData(e.currentTarget);
+    formData.append("appointment_date", format(selectedDate, "yyyy-MM-dd"));
+    formData.append("appointment_time", selectedTime);
+
+    startTransition(async () => {
+      setErrorMsg(null);
+      const res = await createAppointment(formData);
+      if (res?.error) {
+        setErrorMsg(res.error);
+      } else {
+        setSuccess(true);
+      }
+    });
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -57,94 +78,139 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
           <p className="text-white/80 text-sm">Reserva tu bloque de 30 minutos</p>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1 hide-scrollbar">
-          {step === 1 ? (
-            <div className="flex flex-col md:flex-row gap-8">
-              <div className="flex-1">
-                <h3 className="font-bold text-foreground mb-3 border-b pb-2">1. Selecciona el Día</h3>
-                <div className="flex justify-center bg-surface p-4 rounded-2xl border border-gray-100">
-                  <DayPicker
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={setSelectedDate}
-                    locale={es}
-                    disabled={{ before: new Date() }}
-                    modifiersClassNames={{
-                      selected: "bg-primary text-white hover:bg-primary-hover font-bold",
-                      today: "font-bold text-primary",
-                    }}
-                  />
+        <div className="p-6 overflow-y-auto flex-1 hide-scrollbar relative">
+          <AnimatePresence mode="wait">
+            {success ? (
+              <motion.div 
+                key="success"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex flex-col items-center justify-center text-center p-10 h-full"
+              >
+                <div className="text-green-500 mb-4">
+                  <CheckCircle2 size={80} />
                 </div>
-              </div>
-
-              <div className="flex-1">
-                <h3 className="font-bold text-foreground mb-3 border-b pb-2 flex items-center gap-2"><Clock size={16}/> 2. Selecciona la Hora</h3>
-                {selectedDate ? (
-                  <div className="grid grid-cols-3 gap-3">
-                    {timeSlots.map(slot => {
-                      const isBooked = mockBookedSlots.includes(slot);
-                      const isSelected = selectedTime === slot;
-                      return (
-                        <button 
-                          key={slot}
-                          disabled={isBooked}
-                          onClick={() => setSelectedTime(slot)}
-                          className={`py-2 rounded-xl text-sm font-bold transition-all border-2
-                            ${isBooked ? 'bg-gray-100 text-gray-400 border-gray-100 cursor-not-allowed opacity-50' : 
-                              isSelected ? 'bg-primary border-primary text-white shadow-md shadow-primary/30' : 
-                              'border-gray-200 text-foreground hover:border-primary'}
-                          `}
-                        >
-                          {slot}
-                        </button>
-                      )
-                    })}
+                <h3 className="text-3xl font-extrabold text-foreground mb-2">¡Reserva Exitosa!</h3>
+                <p className="text-gray-500 mb-8">
+                  Te hemos agendado para el <span className="font-bold text-primary">{selectedDate && format(selectedDate, "PPP", { locale: es })} a las {selectedTime}</span>. Nos pondremos en contacto contigo pronto.
+                </p>
+                <button 
+                  onClick={onClose}
+                  className="bg-primary text-white font-bold py-3 px-8 rounded-full hover:bg-blue-700 transition-colors"
+                >
+                  Cerrar
+                </button>
+              </motion.div>
+            ) : step === 1 ? (
+              <motion.div key="step1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col md:flex-row gap-8">
+                <div className="flex-1">
+                  <h3 className="font-bold text-foreground mb-3 border-b pb-2">1. Selecciona el Día</h3>
+                  <div className="flex justify-center bg-surface p-4 rounded-2xl border border-gray-100">
+                    <DayPicker
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={setSelectedDate}
+                      locale={es}
+                      disabled={{ before: new Date() }}
+                      modifiersClassNames={{
+                        selected: "bg-primary text-white hover:bg-primary-hover font-bold",
+                        today: "font-bold text-primary",
+                      }}
+                    />
                   </div>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-gray-400 text-center p-6 border-2 border-dashed border-gray-200 rounded-2xl">
-                    Selecciona un día en el calendario para ver los horarios disponibles.
+                </div>
+
+                <div className="flex-1">
+                  <h3 className="font-bold text-foreground mb-3 border-b pb-2 flex items-center gap-2"><Clock size={16}/> 2. Selecciona la Hora</h3>
+                  {selectedDate ? (
+                    <div className="grid grid-cols-3 gap-3">
+                      {timeSlots.map(slot => {
+                        const isSelected = selectedTime === slot;
+                        return (
+                          <button 
+                            key={slot}
+                            type="button"
+                            onClick={() => setSelectedTime(slot)}
+                            className={`py-2 rounded-xl text-sm font-bold transition-all border-2
+                              ${isSelected ? 'bg-primary border-primary text-white shadow-md shadow-primary/30' : 
+                                'border-gray-200 text-foreground hover:border-primary'}
+                            `}
+                          >
+                            {slot}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-gray-400 text-center p-6 border-2 border-dashed border-gray-200 rounded-2xl">
+                      Selecciona un día en el calendario para ver los horarios disponibles.
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            ) : (
+              <motion.form key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="space-y-4 max-w-md mx-auto" id="booking-form" onSubmit={handleBookingSubmit}>
+                <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 mb-6 text-center">
+                  <p className="text-primary font-bold">Resumen de la cita:</p>
+                  <p className="text-foreground font-medium">{selectedDate ? format(selectedDate, "PPP", { locale: es }) : ""} a las <span className="font-extrabold">{selectedTime}</span></p>
+                </div>
+                
+                {errorMsg && (
+                  <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm font-bold border border-red-200 mb-4 text-center">
+                    {errorMsg}
                   </div>
                 )}
-              </div>
-            </div>
-          ) : (
-            <form className="space-y-4 max-w-md mx-auto" onSubmit={(e) => { e.preventDefault(); alert("¡Reserva confirmada! (Mock)"); onClose(); }}>
-              <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 mb-6 text-center">
-                <p className="text-primary font-bold">Resumen de la cita:</p>
-                <p className="text-foreground">{selectedDate ? format(selectedDate, "PPP", { locale: es }) : ""} a las {selectedTime}</p>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Nombre del Dueño</label>
-                <input required type="text" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Ej. Juan Pérez" />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Nombre de la Mascota</label>
-                <input required type="text" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Ej. Firulais" />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Motivo de Consulta</label>
-                <select className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
-                  <option>Baño y Peluquería</option>
-                  <option>Baño de Ozono</option>
-                  <option>Corte de Uñas</option>
-                </select>
-              </div>
-            </form>
-          )}
+
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Nombre del Dueño</label>
+                  <input name="client_name" required type="text" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground" placeholder="Ej. Juan Pérez" />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">WhatsApp de Contacto</label>
+                  <div className="relative">
+                    <Phone className="absolute left-4 top-3 text-gray-400" size={20} />
+                    <input name="phone" required type="tel" className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground" placeholder="Ej. 0991234567" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Nombre de la Mascota</label>
+                  <input name="pet_name" required type="text" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground" placeholder="Ej. Firulais" />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Motivo de Consulta</label>
+                  <select name="service" required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground">
+                    <option value="Spa Completo">Spa Completo</option>
+                    <option value="Corte de Raza">Corte de Raza</option>
+                    <option value="Baño de Ozono">Baño de Ozono</option>
+                    <option value="Corte y Limado de Uñas">Corte y Limado de Uñas</option>
+                    <option value="Limpieza Dental sin Anestesia">Limpieza Dental sin Anestesia</option>
+                    <option value="Deslanado Profesional">Deslanado Profesional</option>
+                  </select>
+                </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
         </div>
 
-        <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
-          {step === 2 && (
-            <button onClick={() => setStep(1)} className="text-gray-500 font-bold hover:text-foreground">Volver</button>
-          )}
-          <button 
-            disabled={!selectedTime || !selectedDate || (step === 1 && !selectedTime)}
-            onClick={() => step === 1 ? setStep(2) : document.querySelector('form')?.requestSubmit()}
-            className="ml-auto bg-foreground hover:bg-primary text-white px-8 py-3 rounded-full font-bold shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {step === 1 ? "Continuar" : "Confirmar Reserva"}
-          </button>
-        </div>
+        {!success && (
+          <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
+            {step === 2 && (
+              <button onClick={() => setStep(1)} type="button" className="text-gray-500 font-bold hover:text-foreground">Volver</button>
+            )}
+            <button 
+              type={step === 1 ? "button" : "submit"}
+              form={step === 2 ? "booking-form" : undefined}
+              disabled={!selectedTime || !selectedDate || (step === 1 && !selectedTime) || isPending}
+              onClick={() => {
+                if (step === 1) setStep(2);
+              }}
+              className="ml-auto bg-foreground hover:bg-primary text-white px-8 py-3 rounded-full font-bold shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              {isPending && step === 2 ? <Loader2 className="animate-spin" size={18} /> : null}
+              {step === 1 ? "Continuar" : isPending ? "Confirmando..." : "Confirmar Reserva"}
+            </button>
+          </div>
+        )}
       </motion.div>
     </div>
   );
