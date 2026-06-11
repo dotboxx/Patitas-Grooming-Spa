@@ -53,7 +53,7 @@ export default function Hero() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.8, type: "spring", bounce: 0.5 }}
         >
-          <button onClick={() => openModal("booking")} className="bg-primary hover:bg-primary-hover text-white text-xl px-10 py-5 rounded-full font-bold shadow-[0_0_30px_rgba(37,99,235,0.6)] hover:shadow-[0_0_45px_rgba(37,99,235,0.8)] transition-all flex items-center gap-3 mx-auto group animate-pulse-slow active:scale-95">
+          <button onClick={() => openModal("booking")} className="bg-primary hover:bg-primary-hover text-white text-xl px-10 py-5 rounded-full font-bold transition-all flex items-center gap-3 mx-auto group active:scale-95">
             <CalendarHeart className="group-hover:rotate-12 transition-transform" size={28} />
             Agendar Cita Ahora
           </button>

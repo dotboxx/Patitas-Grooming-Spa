@@ -23,10 +23,16 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
 export async function createAppointment(formData: FormData) {
   const client_name = formData.get("client_name") as string;
   const pet_name = formData.get("pet_name") as string;
-  const phone = formData.get("phone") as string;
+  let phone = formData.get("phone") as string;
   const service = formData.get("service") as string;
   const appointment_date = formData.get("appointment_date") as string;
   const appointment_time = formData.get("appointment_time") as string;
+
+  // Formatear el número de Ecuador (09... -> 5939...)
+  phone = phone.replace(/\D/g, ""); // Eliminar espacios o caracteres raros
+  if (phone.startsWith("09") && phone.length === 10) {
+    phone = "593" + phone.slice(1);
+  }
 
   // Insertar como public anon. El RLS debe estar habilitado para permitir INSERTS.
   const { error } = await supabasePublic

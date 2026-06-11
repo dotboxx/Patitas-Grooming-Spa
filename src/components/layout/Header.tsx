@@ -5,10 +5,16 @@ import { Scissors, Menu, X } from "lucide-react";
 import { useModal } from "@/components/providers/ModalProvider";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { usePathname } from "next/navigation";
 
 export default function Header() {
   const { openModal } = useModal();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
 
   return (
     <header className="fixed top-0 w-full z-50 glass transition-all duration-300 py-4 px-6 md:px-12">
@@ -26,7 +32,7 @@ export default function Header() {
         <nav className="hidden md:flex items-center gap-8 font-medium">
           <Link href="/sobre-nosotros" className="hover:text-primary transition-colors">Nosotros</Link>
           <Link href="/servicios" className="hover:text-primary transition-colors">Servicios</Link>
-          <button onClick={() => openModal("booking")} className="bg-primary hover:bg-primary-hover text-white px-6 py-2 rounded-full font-bold shadow-lg box-glow transition-all active:scale-95">
+          <button onClick={() => openModal("booking")} className="bg-primary hover:bg-primary-hover text-white px-6 py-2 rounded-full font-bold shadow-lg transition-all active:scale-95">
             Agendar Cita
           </button>
         </nav>

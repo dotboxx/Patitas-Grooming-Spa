@@ -169,8 +169,18 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
                   <label className="block text-sm font-bold text-gray-700 mb-1">WhatsApp de Contacto</label>
                   <div className="relative">
                     <Phone className="absolute left-4 top-3 text-gray-400" size={20} />
-                    <input name="phone" required type="tel" className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground" placeholder="Ej. 0991234567" />
+                    <input 
+                      name="phone" 
+                      required 
+                      type="tel" 
+                      pattern="^09\d{8}$"
+                      maxLength={10}
+                      title="Debe empezar con 09 y tener 10 números en total (Ej. 0991234567)"
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground" 
+                      placeholder="Ej. 0991234567" 
+                    />
                   </div>
+                  <p className="text-xs text-gray-500 mt-1 ml-1">Debe tener 10 dígitos y empezar con 09.</p>
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Nombre de la Mascota</label>
@@ -179,12 +189,19 @@ export default function BookingModal({ onClose }: { onClose: () => void }) {
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Motivo de Consulta</label>
                   <select name="service" required className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-foreground">
-                    <option value="Spa Completo">Spa Completo</option>
-                    <option value="Corte de Raza">Corte de Raza</option>
-                    <option value="Baño de Ozono">Baño de Ozono</option>
+                    <option value="" disabled selected>Selecciona un servicio</option>
+                    <option value="Spa Completo (Paquete Recomendado)">Spa Completo (Paquete Recomendado)</option>
+                    <option value="Baño Temperado">Baño Temperado</option>
+                    <option value="Secado Profesional">Secado Profesional</option>
+                    <option value="Cepillado y Deslanado">Cepillado y Deslanado</option>
+                    <option value="Corte de Raza Especializado">Corte de Raza Especializado</option>
                     <option value="Corte y Limado de Uñas">Corte y Limado de Uñas</option>
-                    <option value="Limpieza Dental sin Anestesia">Limpieza Dental sin Anestesia</option>
-                    <option value="Deslanado Profesional">Deslanado Profesional</option>
+                    <option value="Limpieza de Orejas">Limpieza de Orejas</option>
+                    <option value="Vaciado de Glándulas">Vaciado de Glándulas</option>
+                    <option value="Baño Terapéutico de Ozono">Baño Terapéutico de Ozono</option>
+                    <option value="Baño Antipulgas y Garrapatas">Baño Antipulgas y Garrapatas</option>
+                    <option value="Perfume de Niño y Niña">Perfume de Niño y Niña</option>
+                    <option value="Accesorio de Temporada">Accesorio de Temporada</option>
                   </select>
                 </div>
               </motion.form>
